@@ -9,7 +9,7 @@ Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$ro
 Start-Sleep -Seconds 2
 
 Write-Host "Starting CloudMart Frontend UI on http://localhost:3000 ..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\frontend'; npm run dev"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\frontend'; npm start"
 
 Start-Sleep -Seconds 3
 Start-Process "http://localhost:3000"

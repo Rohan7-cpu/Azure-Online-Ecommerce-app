@@ -49,7 +49,7 @@
 >
 > *In `backend/`, we built a Node.js 20 and Express REST API organized into dedicated modules: `config.js` for environment loading, `telemetry.js` for Application Insights instrumentation, and three domain services—`catalogService.js`, `cartService.js`, and `orderService.js`. It also exposes Kubernetes-native `/health/live` and `/health/ready` probe endpoints. Unit tests in `backend/tests/services.test.js` validate filtering, tax and free-shipping logic, stock enforcement, order confirmation, and telemetry emission using Node 20's built-in test runner.*
 >
-> *In `frontend/`, we have a React 18 and Vite single-page application featuring category filtering, search, product cards, a slide-out cart drawer, and an express checkout flow.*
+> *In `frontend/`, we have a React 18 (Create React App) single-page application featuring category filtering, search, product cards, a slide-out cart drawer, and an express checkout flow.*
 >
 > *For source control, we follow **Git Flow**: short-lived `feature/*` branches merge via Pull Request into `develop`, requiring code review via `.github/CODEOWNERS` and green CI checks. Completed features are promoted from `release/*` or `develop` into `main`, which triggers the staging-to-production release flow. Our `.github/PULL_REQUEST_TEMPLATE.md` ensures every contributor verifies tests, secret hygiene, and cost impact before merging."*
 
@@ -58,7 +58,7 @@
 ### Segment 4: CI/CD Pipeline Walkthrough & Execution (05:00 – 08:00)
 > *"Now let's walk through both pipeline definitions—first `azure-pipelines.yml`, then `Jenkinsfile`.*
 >
-> *In `azure-pipelines.yml`, we trigger on `main` and `develop`. Stage 1 (`BuildAndTest`) runs parallel jobs for backend linting, unit tests, and `npm audit`, plus frontend tests and Vite production build. It publishes build artifacts including `frontend-dist` and `k8s-manifests`.*
+> *In `azure-pipelines.yml`, we trigger on `main` and `develop`. Stage 1 (`BuildAndTest`) runs parallel jobs for backend linting, unit tests, and `npm audit`, plus frontend Jest tests and React production build. It publishes build artifacts including `frontend-build` and `k8s-manifests`.*
 >
 > *Stage 2 (`ContainerBuildAndScan`) authenticates to ACR, builds tagged images using the immutable `$(Build.BuildId)`, runs **Trivy** failing on fixable `CRITICAL` vulnerabilities, and pushes both the build tag and `latest` tag to ACR.*
 >
@@ -77,7 +77,7 @@
 >
 > *In `backend/Dockerfile`, we use a **multi-stage build** starting from `node:20-alpine`. Stage one installs only production dependencies (`npm ci --omit=dev`). Stage two creates a dedicated non-root user (`appuser`), copies only `node_modules`, `package.json`, and `src/`, defines a native `HEALTHCHECK` against `/health/live`, and starts `node src/server.js`.*
 >
-> *In `frontend/Dockerfile`, stage one builds the React bundle with Vite. Stage two copies only the compiled static files into `nginxinc/nginx-unprivileged:1.27-alpine`, listening on port `8080` as non-root UID `101`. Our custom `nginx.conf` handles SPA fallback routing, adds security headers like `X-Frame-Options` and `X-Content-Type-Options`, exposes `/healthz`, and reverse-proxies `/api/` to the backend.*
+> *In `frontend/Dockerfile`, stage one builds the React production bundle using `react-scripts build`. Stage two copies only the compiled static files into `nginxinc/nginx-unprivileged:1.27-alpine`, listening on port `8080` as non-root UID `101`. Our custom `nginx.conf` handles SPA fallback routing, adds security headers like `X-Frame-Options` and `X-Content-Type-Options`, exposes `/healthz`, and reverse-proxies `/api/` to the backend.*
 >
 > *For local developer onboarding, `docker-compose.yml` wires together PostgreSQL 16, the backend API, and the frontend storefront on a dedicated bridge network with healthcheck-ordered startup dependencies (`condition: service_healthy`). Developers simply copy `.env.example` to `.env` and run `docker compose up --build`."*
 

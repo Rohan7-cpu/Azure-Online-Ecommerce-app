@@ -1,11 +1,9 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { formatPrice, filterProductsLocally } from './format.js';
+import { formatPrice, filterProductsLocally } from './format';
 
 test('formatPrice formats currency consistently', () => {
-  assert.equal(formatPrice(19.5), '$19.50');
-  assert.equal(formatPrice(0), '$0.00');
-  assert.equal(formatPrice(149.99), '$149.99');
+  expect(formatPrice(19.5)).toBe('$19.50');
+  expect(formatPrice(0)).toBe('$0.00');
+  expect(formatPrice(149.99)).toBe('$149.99');
 });
 
 test('filterProductsLocally filters by category and search text', () => {
@@ -14,7 +12,7 @@ test('filterProductsLocally filters by category and search text', () => {
     { name: 'Commuter Backpack', category: 'Accessories', description: 'Water resistant' }
   ];
 
-  assert.equal(filterProductsLocally(sample, 'All', '').length, 2);
-  assert.equal(filterProductsLocally(sample, 'Electronics', '').length, 1);
-  assert.equal(filterProductsLocally(sample, 'All', 'water').length, 1);
+  expect(filterProductsLocally(sample, 'All', '')).toHaveLength(2);
+  expect(filterProductsLocally(sample, 'Electronics', '')).toHaveLength(1);
+  expect(filterProductsLocally(sample, 'All', 'water')).toHaveLength(1);
 });

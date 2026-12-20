@@ -86,8 +86,8 @@ stages:
           - task: PublishBuildArtifacts@1
             displayName: 'Publish Frontend Dist Artifact'
             inputs:
-              PathtoPublish: 'frontend/dist'
-              ArtifactName: 'frontend-dist'
+              PathtoPublish: 'frontend/build'
+              ArtifactName: 'frontend-build'
               publishLocation: 'Container'
 
       - job: PublishK8sArtifacts

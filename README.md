@@ -42,7 +42,7 @@ ecommerce-devops-capstone/
 │   ├── tests/                   # Node built-in unit tests (node --test)
 │   ├── Dockerfile               # Multi-stage, non-root hardened image
 │   └── .dockerignore
-├── frontend/                    # React 18 + Vite E-Commerce Storefront SPA
+├── frontend/                    # React 18 (Create React App / react-scripts) Storefront SPA
 │   ├── src/                     # App, api client, ProductCard, CartDrawer, utils + tests
 │   ├── nginx.conf               # Unprivileged NGINX SPA + /api reverse proxy
 │   ├── Dockerfile               # Multi-stage React build -> nginx-unprivileged

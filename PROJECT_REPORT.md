@@ -30,7 +30,7 @@
 ## 1. Executive Summary & Project Overview
 
 ### 1.1 Objective
-Modern e-commerce applications demand rapid, reliable feature releases without sacrificing security, uptime, or cloud spend visibility. This capstone implements a complete end-to-end DevOps lifecycle for **CloudMart**, a modular **Node.js/Express backend** and **React 18/Vite frontend** e-commerce platform, deployed onto **Azure Kubernetes Service (AKS)** via automated **Azure DevOps** and **Jenkins** CI/CD pipelines.
+Modern e-commerce applications demand rapid, reliable feature releases without sacrificing security, uptime, or cloud spend visibility. This capstone implements a complete end-to-end DevOps lifecycle for **CloudMart**, a modular **Node.js/Express backend** and **React 18 (Create React App) frontend** e-commerce platform, deployed onto **Azure Kubernetes Service (AKS)** via automated **Azure DevOps** and **Jenkins** CI/CD pipelines.
 
 ### 1.2 Major Application Features
 - **Modular REST Backend (`backend/`):**
@@ -163,7 +163,7 @@ gitGraph
 
 | Stage | Trigger | Actions Performed | Gate / Artifact |
 | :--- | :--- | :--- | :--- |
-| **1. Build & Test (CI)** | Push/PR on `main` or `develop` | `npm ci`, `npm run lint`, `npm test`, `npm audit --audit-level=high`, `npm run build` | Publishes `frontend-dist`, `backend-manifest`, `k8s-manifests` |
+| **1. Build & Test (CI)** | Push/PR on `main` or `develop` | `npm ci`, `npm run lint`, `npm test`, `npm audit --audit-level=high`, `npm run build` | Publishes `frontend-build`, `backend-manifest`, `k8s-manifests` |
 | **2. Docker Build & Scan** | Push on `main` or `develop` | Multi-stage Docker build + **Trivy** CVE scan + push to **ACR** | Fails build on fixable `CRITICAL` CVEs |
 | **3. Deploy Staging (CD)** | Auto after Stage 2 | Kustomize image tag bump → `kubectl apply -k k8s/overlays/staging` → rollout check | Automated smoke/readiness check |
 | **4. Manual Approval** | `main` branch only | Pauses for release manager review (`cloudmart-production` env / Jenkins `input`) | Human sign-off required |
@@ -370,7 +370,7 @@ Full per-service breakdown and instructions to export your official Pricing Calc
 1. **Horizontal Pod Autoscaler (HPA):** Scales backend (`2–8` replicas) and frontend (`2–6` replicas) automatically at 70% CPU utilization (`k8s/base/hpa.yaml`).
 2. **AKS Cluster Autoscaler:** Dynamically scales underlying VM nodes between `min_count = 1` and `max_count = 4`.
 3. **Zero-Downtime Rollouts:** `maxUnavailable: 0, maxSurge: 1` with liveness and readiness probes prevents traffic drops during deployments.
-4. **Static Frontend Efficiency:** Multi-stage Vite bundle served by NGINX Alpine with immutable static assets and lightweight reverse proxying.
+4. **Static Frontend Efficiency:** Multi-stage React production bundle served by NGINX Alpine with immutable static assets and lightweight reverse proxying.
 5. **Resource Rightsizing:** Explicit CPU/memory `requests` and `limits` guarantee QoS scheduling and prevent noisy-neighbor throttling.
 6. **Future Enhancements:** Add Azure Front Door / CDN for global static asset caching, Azure Cache for Redis for product catalog caching, and KEDA for queue/event-driven autoscaling during flash sales.
 
@@ -378,7 +378,7 @@ Full per-service breakdown and instructions to export your official Pricing Calc
 
 ## 12. Deliverables Checklist
 
-- [x] Modular Node.js/Express backend + React/Vite frontend with unit tests
+- [x] Modular Node.js/Express backend + React (`react-scripts`) frontend with unit tests
 - [x] Git Flow workflow, PR template, CODEOWNERS, `.gitignore`
 - [x] Azure DevOps Pipeline (`azure-pipelines.yml`) & Jenkins Pipeline (`Jenkinsfile`)
 - [x] Multi-stage Dockerfiles + `docker-compose.yml`
