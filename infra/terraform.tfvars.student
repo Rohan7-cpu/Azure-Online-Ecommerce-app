@@ -1,0 +1,11 @@
+# Lowest-cost configuration for Azure for Students / Free Trial ($100 credit)
+# Copy this to terraform.tfvars and replace project_name/alert_email with your own values.
+project_name          = "cloudmartrp"   # Change to something globally unique (lowercase letters/digits, 3-12 chars)
+environment           = "dev"
+location              = "eastus"        # If quota/region error occurs, try: centralindia, westus2, or eastus2
+aks_node_vm_size      = "Standard_B2s"  # ~$30/mo vs ~$70/mo for Standard_D2s_v3 (1 node)
+aks_min_nodes         = 1
+aks_max_nodes         = 2
+acr_sku               = "Basic"         # ~$5/mo vs ~$20/mo for Standard
+monthly_budget_amount = 50              # Alerts at $25 actual, $40 actual, $50 forecasted
+alert_email           = "rohan.panda@mphasis.com"
