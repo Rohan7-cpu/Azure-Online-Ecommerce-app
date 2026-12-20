@@ -1,0 +1,228 @@
+# Azure DevOps Multi-Stage CI/CD Pipeline for CloudMart E-Commerce
+# Triggers automatically on pushes and PRs to main and develop branches (Git Flow).
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    exclude:
+      - '*.md'
+      - 'docs/**'
+
+pr:
+  branches:
+    include:
+      - main
+      - develop
+
+variables:
+  # Configure these in Azure DevOps Project Settings -> Service Connections / Variable Groups
+  azureServiceConnection: 'sc-azure-cloudmart'
+  acrServiceConnection: 'sc-acr-cloudmart'
+  acrLoginServer: 'acrcloudmartprod.azurecr.io'
+  aksClusterName: 'aks-cloudmart-prod'
+  aksResourceGroup: 'rg-cloudmart-prod'
+  backendImageName: 'cloudmart-backend'
+  frontendImageName: 'cloudmart-frontend'
+  imageTag: '$(Build.BuildId)'
+  nodeVersion: '20.x'
+  vmImageName: 'ubuntu-latest'
+
+stages:
+  # ============================================================
+  # STAGE 1: CI — Lint, Unit Tests & Dependency Audit
+  # ============================================================
+  - stage: BuildAndTest
+    displayName: 'CI: Build, Test & Security Audit'
+    jobs:
+      - job: BackendCI
+        displayName: 'Backend Node.js Tests & Audit'
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: NodeTool@0
+            displayName: 'Use Node.js $(nodeVersion)'
+            inputs:
+              versionSpec: $(nodeVersion)
+
+          - script: |
+              cd backend
+              npm ci
+              npm run lint
+              npm test
+            displayName: 'Install, Lint & Run Backend Unit Tests'
+
+          - script: |
+              cd backend
+              npm audit --audit-level=high || true
+            displayName: 'Dependency Vulnerability Audit (npm audit)'
+
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish Backend Build Metadata'
+            inputs:
+              PathtoPublish: 'backend/package.json'
+              ArtifactName: 'backend-manifest'
+              publishLocation: 'Container'
+
+      - job: FrontendCI
+        displayName: 'Frontend React Tests & Production Build'
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: NodeTool@0
+            displayName: 'Use Node.js $(nodeVersion)'
+            inputs:
+              versionSpec: $(nodeVersion)
+
+          - script: |
+              cd frontend
+              npm ci
+              npm test
+              npm run build
+            displayName: 'Install, Test & Build Frontend SPA'
+
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish Frontend Dist Artifact'
+            inputs:
+              PathtoPublish: 'frontend/dist'
+              ArtifactName: 'frontend-dist'
+              publishLocation: 'Container'
+
+      - job: PublishK8sArtifacts
+        displayName: 'Publish Kubernetes Manifests'
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: PublishBuildArtifacts@1
+            inputs:
+              PathtoPublish: 'k8s'
+              ArtifactName: 'k8s-manifests'
+              publishLocation: 'Container'
+
+  # ============================================================
+  # STAGE 2: Container Build, Trivy Vulnerability Scan & ACR Push
+  # ============================================================
+  - stage: ContainerBuildAndScan
+    displayName: 'Docker Build, Trivy Scan & Push to ACR'
+    dependsOn: BuildAndTest
+    condition: and(succeeded(), in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/develop'))
+    jobs:
+      - job: BuildScanPush
+        displayName: 'Build, Scan & Push Images'
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: Docker@2
+            displayName: 'Login to Azure Container Registry'
+            inputs:
+              command: login
+              containerRegistry: $(acrServiceConnection)
+
+          - script: |
+              docker build -t $(acrLoginServer)/$(backendImageName):$(imageTag) \
+                           -t $(acrLoginServer)/$(backendImageName):latest ./backend
+              docker build -t $(acrLoginServer)/$(frontendImageName):$(imageTag) \
+                           -t $(acrLoginServer)/$(frontendImageName):latest ./frontend
+            displayName: 'Build Backend & Frontend Docker Images'
+
+          - script: |
+              curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+              trivy image --exit-code 0 --severity MEDIUM,HIGH --no-progress $(acrLoginServer)/$(backendImageName):$(imageTag)
+              trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress $(acrLoginServer)/$(backendImageName):$(imageTag)
+              trivy image --exit-code 0 --severity MEDIUM,HIGH --no-progress $(acrLoginServer)/$(frontendImageName):$(imageTag)
+              trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress $(acrLoginServer)/$(frontendImageName):$(imageTag)
+            displayName: 'Trivy Container Vulnerability Scan (Fail on CRITICAL)'
+
+          - task: Docker@2
+            displayName: 'Push Backend Image to ACR'
+            inputs:
+              command: push
+              containerRegistry: $(acrServiceConnection)
+              repository: $(backendImageName)
+              tags: |
+                $(imageTag)
+                latest
+
+          - task: Docker@2
+            displayName: 'Push Frontend Image to ACR'
+            inputs:
+              command: push
+              containerRegistry: $(acrServiceConnection)
+              repository: $(frontendImageName)
+              tags: |
+                $(imageTag)
+                latest
+
+  # ============================================================
+  # STAGE 3: CD — Deploy to AKS Staging Environment
+  # ============================================================
+  - stage: DeployStaging
+    displayName: 'CD: Deploy to AKS Staging'
+    dependsOn: ContainerBuildAndScan
+    condition: and(succeeded(), in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/develop'))
+    jobs:
+      - deployment: DeployToStaging
+        displayName: 'Deploy to staging namespace'
+        environment: 'cloudmart-staging'
+        pool:
+          vmImage: $(vmImageName)
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: AzureCLI@2
+                  displayName: 'Deploy Kustomize Staging Overlay to AKS'
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --overwrite-existing
+                      cd k8s/overlays/staging
+                      kustomize edit set image \
+                        acrcloudmartprod.azurecr.io/cloudmart-backend=$(acrLoginServer)/$(backendImageName):$(imageTag) \
+                        acrcloudmartprod.azurecr.io/cloudmart-frontend=$(acrLoginServer)/$(frontendImageName):$(imageTag)
+                      kubectl apply -k .
+                      kubectl rollout status deployment/cloudmart-backend -n staging --timeout=180s
+                      kubectl rollout status deployment/cloudmart-frontend -n staging --timeout=180s
+
+  # ============================================================
+  # STAGE 4: CD — Deploy to AKS Production (Manual Approval Gate)
+  # ============================================================
+  - stage: DeployProduction
+    displayName: 'CD: Deploy to AKS Production'
+    dependsOn: DeployStaging
+    # Runs only on main branch; approval gate is enforced on Azure DevOps Environment 'cloudmart-production'
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployToProduction
+        displayName: 'Deploy to production namespace'
+        environment: 'cloudmart-production'
+        pool:
+          vmImage: $(vmImageName)
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: AzureCLI@2
+                  displayName: 'Deploy Kustomize Production Overlay to AKS'
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --overwrite-existing
+                      cd k8s/overlays/production
+                      kustomize edit set image \
+                        acrcloudmartprod.azurecr.io/cloudmart-backend=$(acrLoginServer)/$(backendImageName):$(imageTag) \
+                        acrcloudmartprod.azurecr.io/cloudmart-frontend=$(acrLoginServer)/$(frontendImageName):$(imageTag)
+                      kubectl apply -k .
+                      kubectl rollout status deployment/cloudmart-backend -n production --timeout=180s
+                      kubectl rollout status deployment/cloudmart-frontend -n production --timeout=180s
+                      kubectl get pods,svc,ingress -n production

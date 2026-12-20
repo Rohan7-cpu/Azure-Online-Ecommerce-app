@@ -1,0 +1,285 @@
+data "azurerm_client_config" "current" {}
+
+locals {
+  name_prefix = "${var.project_name}-${var.environment}"
+  common_tags = merge(var.tags, { Environment = var.environment })
+}
+
+# 1. Resource Group
+resource "azurerm_resource_group" "main" {
+  name     = "rg-${local.name_prefix}"
+  location = var.location
+  tags     = local.common_tags
+}
+
+# 2. Virtual Network, Subnets & Network Security Groups
+resource "azurerm_virtual_network" "main" {
+  name                = "vnet-${local.name_prefix}"
+  address_space       = var.vnet_address_space
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  tags                = local.common_tags
+}
+
+resource "azurerm_subnet" "aks" {
+  name                 = "snet-aks-nodes"
+  resource_group_name  = azurerm_resource_group.main.name
+  virtual_network_name = azurerm_virtual_network.main.name
+  address_prefixes     = [var.aks_subnet_prefix]
+}
+
+resource "azurerm_subnet" "private_endpoints" {
+  name                 = "snet-private-endpoints"
+  resource_group_name  = azurerm_resource_group.main.name
+  virtual_network_name = azurerm_virtual_network.main.name
+  address_prefixes     = [var.pe_subnet_prefix]
+}
+
+resource "azurerm_network_security_group" "aks" {
+  name                = "nsg-aks-${local.name_prefix}"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  tags                = local.common_tags
+
+  security_rule {
+    name                       = "AllowHTTPSInbound"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "443"
+    source_address_prefix      = "Internet"
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "DenyAllOtherInbound"
+    priority                   = 4096
+    direction                  = "Inbound"
+    access                     = "Deny"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+}
+
+resource "azurerm_subnet_network_security_group_association" "aks" {
+  subnet_id                 = azurerm_subnet.aks.id
+  network_security_group_id = azurerm_network_security_group.aks.id
+}
+
+resource "azurerm_network_security_group" "pe" {
+  name                = "nsg-pe-${local.name_prefix}"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  tags                = local.common_tags
+
+  security_rule {
+    name                       = "AllowVNetInbound"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_ranges    = ["443", "5432", "1433"]
+    source_address_prefix      = "VirtualNetwork"
+    destination_address_prefix = "*"
+  }
+}
+
+resource "azurerm_subnet_network_security_group_association" "pe" {
+  subnet_id                 = azurerm_subnet.private_endpoints.id
+  network_security_group_id = azurerm_network_security_group.pe.id
+}
+
+# 3. Log Analytics Workspace & Application Insights
+resource "azurerm_log_analytics_workspace" "main" {
+  name                = "law-${local.name_prefix}"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  sku                 = "PerGB2018"
+  retention_in_days   = 30
+  daily_quota_gb      = 1.0 # Cost guardrail
+  tags                = local.common_tags
+}
+
+resource "azurerm_application_insights" "main" {
+  name                = "appi-${local.name_prefix}"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  workspace_id        = azurerm_log_analytics_workspace.main.id
+  application_type    = "Node.JS"
+  tags                = local.common_tags
+}
+
+# 4. Azure Container Registry (Admin disabled; AKS uses Managed Identity AcrPull)
+resource "azurerm_container_registry" "main" {
+  name                = "acr${var.project_name}${var.environment}"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  sku                 = var.acr_sku
+  admin_enabled       = false
+  tags                = local.common_tags
+}
+
+# 5. Azure Key Vault (RBAC authorization enabled + soft delete + purge protection)
+resource "azurerm_key_vault" "main" {
+  name                       = "kv-${local.name_prefix}"
+  location                   = azurerm_resource_group.main.location
+  resource_group_name        = azurerm_resource_group.main.name
+  tenant_id                  = data.azurerm_client_config.current.tenant_id
+  sku_name                   = "standard"
+  rbac_authorization_enabled = true
+  soft_delete_retention_days = 7
+  purge_protection_enabled   = true
+  tags                       = local.common_tags
+
+  network_acls {
+    default_action = "Allow" # Tighten to "Deny" with private endpoint in restricted enterprise setups
+    bypass         = "AzureServices"
+  }
+}
+
+resource "azurerm_role_assignment" "kv_admin" {
+  scope                = azurerm_key_vault.main.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
+
+# 6. Azure Kubernetes Service (AKS) with Azure RBAC, Key Vault CSI & Container Insights
+resource "azurerm_kubernetes_cluster" "main" {
+  name                = "aks-${local.name_prefix}"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  dns_prefix          = "dns-${local.name_prefix}"
+  sku_tier            = "Free" # Upgrade to Standard ($0.10/hr) for uptime SLA in mission-critical prod
+
+  azure_active_directory_role_based_access_control {
+    azure_rbac_enabled = true
+  }
+
+  default_node_pool {
+    name                = "system"
+    vm_size             = var.aks_node_vm_size
+    vnet_subnet_id      = azurerm_subnet.aks.id
+    auto_scaling_enabled = true
+    min_count           = var.aks_min_nodes
+    max_count           = var.aks_max_nodes
+    os_disk_size_gb     = 30
+    os_disk_type        = "Managed"
+    type                = "VirtualMachineScaleSets"
+  }
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  network_profile {
+    network_plugin = "azure"
+    network_policy = "azure"
+    service_cidr   = "10.30.0.0/16"
+    dns_service_ip = "10.30.0.10"
+  }
+
+  oms_agent {
+    log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
+  }
+
+  key_vault_secrets_provider {
+    secret_rotation_enabled  = true
+    secret_rotation_interval = "2m"
+  }
+
+  tags = local.common_tags
+}
+
+# Grant AKS kubelet identity AcrPull permissions on ACR
+resource "azurerm_role_assignment" "aks_acr_pull" {
+  scope                = azurerm_container_registry.main.id
+  role_definition_name = "AcrPull"
+  principal_id         = azurerm_kubernetes_cluster.main.kubelet_identity[0].object_id
+}
+
+# Grant AKS Key Vault CSI add-on identity read access to secrets
+resource "azurerm_role_assignment" "aks_kv_secrets_user" {
+  scope                = azurerm_key_vault.main.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_kubernetes_cluster.main.key_vault_secrets_provider[0].secret_identity[0].object_id
+}
+
+# 7. Azure Monitor Action Group & AKS CPU Alert
+resource "azurerm_monitor_action_group" "ops" {
+  name                = "ag-${local.name_prefix}-ops"
+  resource_group_name = azurerm_resource_group.main.name
+  short_name          = "cloudmart"
+
+  email_receiver {
+    name          = "DevOpsTeam"
+    email_address = var.alert_email
+  }
+
+  tags = local.common_tags
+}
+
+resource "azurerm_monitor_metric_alert" "aks_high_cpu" {
+  name                = "alert-aks-cpu-high-${local.name_prefix}"
+  resource_group_name = azurerm_resource_group.main.name
+  scopes              = [azurerm_kubernetes_cluster.main.id]
+  description         = "Alerts when average AKS node CPU exceeds 80% for 5 minutes."
+  severity            = 2
+  frequency           = "PT1M"
+  window_size         = "PT5M"
+
+  criteria {
+    metric_namespace = "Microsoft.ContainerService/managedClusters"
+    metric_name      = "node_cpu_usage_percentage"
+    aggregation      = "Average"
+    operator         = "GreaterThan"
+    threshold        = 80
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.ops.id
+  }
+
+  tags = local.common_tags
+}
+
+# 8. Azure Cost Management Consumption Budget Alert
+resource "azurerm_consumption_budget_resource_group" "monthly" {
+  name              = "budget-${local.name_prefix}-monthly"
+  resource_group_id = azurerm_resource_group.main.id
+  amount            = var.monthly_budget_amount
+  time_grain        = "Monthly"
+
+  time_period {
+    start_date = "2026-12-01T00:00:00Z"
+  }
+
+  notification {
+    enabled        = true
+    threshold      = 50
+    operator       = "GreaterThan"
+    threshold_type = "Actual"
+    contact_emails = [var.alert_email]
+  }
+
+  notification {
+    enabled        = true
+    threshold      = 80
+    operator       = "GreaterThan"
+    threshold_type = "Actual"
+    contact_emails = [var.alert_email]
+  }
+
+  notification {
+    enabled        = true
+    threshold      = 100
+    operator       = "GreaterThan"
+    threshold_type = "Forecasted"
+    contact_emails = [var.alert_email]
+  }
+}

@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cloudmart-workload-sa
+  labels:
+    app.kubernetes.io/part-of: cloudmart
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cloudmart-app-role
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["cloudmart-kv-secrets"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloudmart-app-rolebinding
+subjects:
+  - kind: ServiceAccount
+    name: cloudmart-workload-sa
+roleRef:
+  kind: Role
+  name: cloudmart-app-role
+  apiGroup: rbac.authorization.k8s.io

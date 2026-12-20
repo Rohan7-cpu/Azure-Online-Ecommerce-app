@@ -1,0 +1,25 @@
+{
+  "name": "cloudmart-backend",
+  "version": "1.0.0",
+  "description": "Modular Node.js/Express REST API backend for CloudMart E-Commerce Platform",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/services.test.js",
+    "test:coverage": "node --test --experimental-test-coverage tests/services.test.js",
+    "lint": "node --check src/server.js src/app.js src/config.js src/telemetry.js src/data/products.js src/services/catalogService.js src/services/cartService.js src/services/orderService.js"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.5.0",
+    "@azure/keyvault-secrets": "^4.9.0",
+    "applicationinsights": "^3.4.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "helmet": "^8.0.0",
+    "morgan": "^1.10.0"
+  }
+}

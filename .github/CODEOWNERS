@@ -1,0 +1,6 @@
+# Require review from DevOps & Cloud Platform maintainers
+* @your-github-handle
+/infra/ @your-github-handle
+/k8s/ @your-github-handle
+azure-pipelines.yml @your-github-handle
+Jenkinsfile @your-github-handle

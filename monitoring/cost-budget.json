@@ -1,0 +1,18 @@
+{
+  "budgetName": "budget-cloudmart-prod-monthly",
+  "scope": "/subscriptions/<SUBSCRIPTION_ID>/resourceGroups/rg-cloudmart-prod",
+  "amount": 250,
+  "currency": "USD",
+  "timeGrain": "Monthly",
+  "notifications": [
+    { "name": "Actual_50_Percent", "threshold": 50, "operator": "GreaterThan", "thresholdType": "Actual" },
+    { "name": "Actual_80_Percent", "threshold": 80, "operator": "GreaterThan", "thresholdType": "Actual" },
+    { "name": "Forecasted_100_Percent", "threshold": 100, "operator": "GreaterThan", "thresholdType": "Forecasted" }
+  ],
+  "costOptimizationPolicies": [
+    "Enable AKS cluster autoscaler (min=1 for non-prod/baseline, max=4) and stop staging workloads off-hours.",
+    "Cap Log Analytics Workspace daily ingestion quota at 1 GB/day with 30-day retention.",
+    "Use ACR Standard with automated retention purge policy keeping last 10 tagged images.",
+    "Evaluate Azure Reserved Instances (1-year or 3-year) or Savings Plans for steady production AKS nodes (~30-45% savings)."
+  ]
+}

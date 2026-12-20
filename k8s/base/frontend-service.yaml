@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudmart-frontend
+  labels:
+    app: cloudmart-frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: cloudmart-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

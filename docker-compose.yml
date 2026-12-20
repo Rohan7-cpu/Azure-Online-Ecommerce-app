@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cloudmart-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-cloudmart}
+      POSTGRES_USER: ${DB_USER:-cloudmart_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-localdev_change_me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-cloudmart_app} -d ${DB_NAME:-cloudmart}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cloudmart-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cloudmart-backend
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-cloudmart}
+      DB_USER: ${DB_USER:-cloudmart_app}
+      DB_PASSWORD: ${DB_PASSWORD:-localdev_change_me}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5000/health/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - cloudmart-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    container_name: cloudmart-frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - cloudmart-net
+
+volumes:
+  pgdata:
+
+networks:
+  cloudmart-net:
+    driver: bridge

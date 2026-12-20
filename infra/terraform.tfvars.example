@@ -1,0 +1,9 @@
+project_name          = "cloudmart"
+environment           = "prod"
+location              = "eastus"
+aks_node_vm_size      = "Standard_D2s_v3"
+aks_min_nodes         = 1
+aks_max_nodes         = 4
+acr_sku               = "Standard"
+monthly_budget_amount = 250
+alert_email           = "your-email@example.com"

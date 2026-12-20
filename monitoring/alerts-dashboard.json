@@ -1,0 +1,39 @@
+{
+  "dashboardName": "CloudMart-AKS-Observability",
+  "description": "Azure Monitor Dashboard & Alert Specification for CloudMart E-Commerce on AKS",
+  "recommendedCharts": [
+    {
+      "title": "AKS Node CPU Usage (%)",
+      "metricNamespace": "Microsoft.ContainerService/managedClusters",
+      "metricName": "node_cpu_usage_percentage",
+      "aggregation": "Average",
+      "alertThreshold": "> 80% for 5 minutes (Severity 2)"
+    },
+    {
+      "title": "AKS Node Memory Working Set (%)",
+      "metricNamespace": "Microsoft.ContainerService/managedClusters",
+      "metricName": "node_memory_working_set_percentage",
+      "aggregation": "Average",
+      "alertThreshold": "> 85% for 5 minutes (Severity 2)"
+    },
+    {
+      "title": "Application Insights HTTP 5xx Server Errors",
+      "query": "requests | where success == false and toint(resultCode) >= 500 | summarize FailedCount = count() by bin(timestamp, 5m)",
+      "alertThreshold": "> 5 failures in 5 minutes (Severity 1)"
+    },
+    {
+      "title": "Application Insights P95 API Latency (ms)",
+      "query": "requests | summarize p95_ms = percentile(duration, 95) by bin(timestamp, 5m), name",
+      "alertThreshold": "> 1000 ms for 10 minutes (Severity 2)"
+    },
+    {
+      "title": "Custom Business Metric: OrderConfirmed Events",
+      "query": "customEvents | where name == 'OrderConfirmed' | summarize Orders = count() by bin(timestamp, 15m)"
+    },
+    {
+      "title": "Pod Restart Loop Detection (ContainerLogV2 / KubePodInventory)",
+      "query": "KubePodInventory | where Namespace in ('staging', 'production') and PodRestartCount > 3 | project TimeGenerated, Namespace, Name, PodRestartCount",
+      "alertThreshold": "PodRestartCount > 3 in 15 minutes (Severity 1)"
+    }
+  ]
+}
