@@ -128,6 +128,7 @@ pipeline {
                     sh '''
                         az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID" > /dev/null
                         az aks get-credentials --resource-group "$AKS_RG" --name "$AKS_CLUSTER" --overwrite-existing
+                        kubectl apply -f k8s/base/namespaces.yaml
                         cd k8s/overlays/staging
                         kustomize edit set image \
                           acrcloudmartprod.azurecr.io/cloudmart-backend="$BACKEND_IMAGE:$IMAGE_TAG" \
@@ -163,6 +164,7 @@ pipeline {
                 withCredentials([azureServicePrincipal('azure-sp-cloudmart')]) {
                     sh '''
                         az aks get-credentials --resource-group "$AKS_RG" --name "$AKS_CLUSTER" --overwrite-existing
+                        kubectl apply -f k8s/base/namespaces.yaml
                         cd k8s/overlays/production
                         kustomize edit set image \
                           acrcloudmartprod.azurecr.io/cloudmart-backend="$BACKEND_IMAGE:$IMAGE_TAG" \

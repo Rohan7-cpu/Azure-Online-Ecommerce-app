@@ -9,7 +9,7 @@ FROM node:20-alpine AS runtime
 ENV NODE_ENV=production \
     PORT=5000
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -g 1000 -S appgroup && adduser -u 1000 -S appuser -G appgroup
 WORKDIR /app
 
 COPY --from=deps --chown=appuser:appgroup /app/node_modules ./node_modules

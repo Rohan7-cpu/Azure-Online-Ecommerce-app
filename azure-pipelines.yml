@@ -129,11 +129,20 @@ stages:
 
           - script: |
               curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
-              trivy image --exit-code 0 --severity MEDIUM,HIGH --no-progress $(acrLoginServer)/$(backendImageName):$(imageTag)
+              mkdir -p $(Build.ArtifactStagingDirectory)/security
+              trivy image --exit-code 0 --severity MEDIUM,HIGH --no-progress --format table --output $(Build.ArtifactStagingDirectory)/security/backend-trivy.txt $(acrLoginServer)/$(backendImageName):$(imageTag)
               trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress $(acrLoginServer)/$(backendImageName):$(imageTag)
-              trivy image --exit-code 0 --severity MEDIUM,HIGH --no-progress $(acrLoginServer)/$(frontendImageName):$(imageTag)
+              trivy image --exit-code 0 --severity MEDIUM,HIGH --no-progress --format table --output $(Build.ArtifactStagingDirectory)/security/frontend-trivy.txt $(acrLoginServer)/$(frontendImageName):$(imageTag)
               trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress $(acrLoginServer)/$(frontendImageName):$(imageTag)
             displayName: 'Trivy Container Vulnerability Scan (Fail on CRITICAL)'
+
+          - task: PublishBuildArtifacts@1
+            condition: always()
+            displayName: 'Publish Trivy Scan Reports'
+            inputs:
+              PathtoPublish: '$(Build.ArtifactStagingDirectory)/security'
+              ArtifactName: 'trivy-security-reports'
+              publishLocation: 'Container'
 
           - task: Docker@2
             displayName: 'Push Backend Image to ACR'
@@ -182,6 +191,11 @@ stages:
                     scriptLocation: inlineScript
                     inlineScript: |
                       az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --overwrite-existing
+                      if ! command -v kustomize >/dev/null 2>&1; then
+                        curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+                        sudo mv kustomize /usr/local/bin/
+                      fi
+                      kubectl apply -f k8s/base/namespaces.yaml
                       cd k8s/overlays/staging
                       kustomize edit set image \
                         acrcloudmartprod.azurecr.io/cloudmart-backend=$(acrLoginServer)/$(backendImageName):$(imageTag) \
@@ -218,6 +232,11 @@ stages:
                     scriptLocation: inlineScript
                     inlineScript: |
                       az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --overwrite-existing
+                      if ! command -v kustomize >/dev/null 2>&1; then
+                        curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+                        sudo mv kustomize /usr/local/bin/
+                      fi
+                      kubectl apply -f k8s/base/namespaces.yaml
                       cd k8s/overlays/production
                       kustomize edit set image \
                         acrcloudmartprod.azurecr.io/cloudmart-backend=$(acrLoginServer)/$(backendImageName):$(imageTag) \

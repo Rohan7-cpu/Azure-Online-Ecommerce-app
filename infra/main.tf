@@ -54,6 +54,30 @@ resource "azurerm_network_security_group" "aks" {
   }
 
   security_rule {
+    name                       = "AllowAzureLoadBalancerInbound"
+    priority                   = 110
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "AzureLoadBalancer"
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "AllowVNetInbound"
+    priority                   = 120
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "VirtualNetwork"
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
     name                       = "DenyAllOtherInbound"
     priority                   = 4096
     direction                  = "Inbound"
@@ -239,6 +263,30 @@ resource "azurerm_monitor_metric_alert" "aks_high_cpu" {
     aggregation      = "Average"
     operator         = "GreaterThan"
     threshold        = 80
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.ops.id
+  }
+
+  tags = local.common_tags
+}
+
+resource "azurerm_monitor_metric_alert" "aks_high_memory" {
+  name                = "alert-aks-mem-high-${local.name_prefix}"
+  resource_group_name = azurerm_resource_group.main.name
+  scopes              = [azurerm_kubernetes_cluster.main.id]
+  description         = "Alerts when average AKS node memory working set exceeds 85% for 5 minutes."
+  severity            = 2
+  frequency           = "PT1M"
+  window_size         = "PT5M"
+
+  criteria {
+    metric_namespace = "Microsoft.ContainerService/managedClusters"
+    metric_name      = "node_memory_working_set_percentage"
+    aggregation      = "Average"
+    operator         = "GreaterThan"
+    threshold        = 85
   }
 
   action {
