@@ -64,6 +64,12 @@ variable "sql_admin_username" {
   default     = "cloudadmin"
 }
 
+variable "sql_location" {
+  description = "Optional separate region for Azure SQL Server if var.location restricts SQL provisioning."
+  type        = string
+  default     = ""
+}
+
 variable "sql_database_name" {
   description = "Database name inside Azure SQL Server."
   type        = string
