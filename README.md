@@ -63,11 +63,7 @@ ecommerce-devops-capstone/
 ├── azure-pipelines.yml          # Multi-stage Azure DevOps YAML CI/CD pipeline
 ├── Jenkinsfile                  # Declarative Jenkins CI/CD pipeline
 ├── docker-compose.yml           # Local full-stack orchestration (SQL Server 2022 + Backend + Frontend)
-├── .env.example                 # Environment variable template
-├── SECURITY.md                  # Defense-in-depth security summary
-├── PROJECT_REPORT.md            # Complete capstone report covering all 8 phases
-├── PRICING_CALCULATOR_REPORT.md # Azure Pricing Calculator breakdown & optimization guide
-└── PRESENTATION_SCRIPT.md       # 16-17 min recorded video walkthrough script
+└── .env.example                 # Environment variable template
 ```
 
 ---
@@ -115,11 +111,10 @@ terraform apply tfplan
 
 | Deliverable | File |
 | :--- | :--- |
-| Comprehensive Project Report | [PROJECT_REPORT.md](PROJECT_REPORT.md) |
-| Azure Pricing Calculator Report | [PRICING_CALCULATOR_REPORT.md](PRICING_CALCULATOR_REPORT.md) |
-| Recorded Video Script (16–17 min) | [PRESENTATION_SCRIPT.md](PRESENTATION_SCRIPT.md) |
-| Security Hardening Summary | [SECURITY.md](SECURITY.md) |
 | Azure DevOps Pipeline | [azure-pipelines.yml](azure-pipelines.yml) |
 | Jenkins Pipeline | [Jenkinsfile](Jenkinsfile) |
+| Docker Compose | [docker-compose.yml](docker-compose.yml) |
+| Azure SQL Database Schema | [backend/src/db/schema.sql](backend/src/db/schema.sql) |
 | Terraform IaC | [infra/main.tf](infra/main.tf) |
 | AKS Kustomize Manifests | [k8s/base/kustomization.yaml](k8s/base/kustomization.yaml) |
+| Monitoring & Cost Configs | [monitoring/alerts-dashboard.json](monitoring/alerts-dashboard.json) |
