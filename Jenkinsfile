@@ -17,9 +17,9 @@ pipeline {
     }
 
     environment {
-        ACR_LOGIN_SERVER = 'acrcloudmartprod.azurecr.io'
-        AKS_RG           = 'rg-cloudmart-prod'
-        AKS_CLUSTER      = 'aks-cloudmart-prod'
+        ACR_LOGIN_SERVER = 'acrcmrohan26dev.azurecr.io'
+        AKS_RG           = 'rg-cmrohan26-dev'
+        AKS_CLUSTER      = 'aks-cmrohan26-dev'
         BACKEND_IMAGE    = "${ACR_LOGIN_SERVER}/cloudmart-backend"
         FRONTEND_IMAGE   = "${ACR_LOGIN_SERVER}/cloudmart-frontend"
         IMAGE_TAG        = "${env.BUILD_NUMBER}"
@@ -131,8 +131,8 @@ pipeline {
                         kubectl apply -f k8s/base/namespaces.yaml
                         cd k8s/overlays/staging
                         kustomize edit set image \
-                          acrcloudmartprod.azurecr.io/cloudmart-backend="$BACKEND_IMAGE:$IMAGE_TAG" \
-                          acrcloudmartprod.azurecr.io/cloudmart-frontend="$FRONTEND_IMAGE:$IMAGE_TAG"
+                          acrcmrohan26dev.azurecr.io/cloudmart-backend="$BACKEND_IMAGE:$IMAGE_TAG" \
+                          acrcmrohan26dev.azurecr.io/cloudmart-frontend="$FRONTEND_IMAGE:$IMAGE_TAG"
                         kubectl apply -k .
                         kubectl rollout status deployment/cloudmart-backend -n staging --timeout=180s
                         kubectl rollout status deployment/cloudmart-frontend -n staging --timeout=180s
@@ -167,8 +167,8 @@ pipeline {
                         kubectl apply -f k8s/base/namespaces.yaml
                         cd k8s/overlays/production
                         kustomize edit set image \
-                          acrcloudmartprod.azurecr.io/cloudmart-backend="$BACKEND_IMAGE:$IMAGE_TAG" \
-                          acrcloudmartprod.azurecr.io/cloudmart-frontend="$FRONTEND_IMAGE:$IMAGE_TAG"
+                          acrcmrohan26dev.azurecr.io/cloudmart-backend="$BACKEND_IMAGE:$IMAGE_TAG" \
+                          acrcmrohan26dev.azurecr.io/cloudmart-frontend="$FRONTEND_IMAGE:$IMAGE_TAG"
                         kubectl apply -k .
                         kubectl rollout status deployment/cloudmart-backend -n production --timeout=180s
                         kubectl rollout status deployment/cloudmart-frontend -n production --timeout=180s

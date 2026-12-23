@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: frontend
-          image: acrcloudmartprod.azurecr.io/cloudmart-frontend:latest
+          image: acrcmrohan26dev.azurecr.io/cloudmart-frontend:latest
           imagePullPolicy: Always
           ports:
             - name: http
