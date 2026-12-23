@@ -50,11 +50,24 @@ spec:
               value: "5000"
             - name: SERVICE_NAME
               value: "cloudmart-backend"
-            - name: DB_PASSWORD
+            - name: AZURE_SQL_PORT
+              value: "1433"
+            - name: AZURE_SQL_DB
+              value: "sqldb-cloudmart"
+            - name: AZURE_SQL_USER
+              value: "cloudadmin"
+            - name: AZURE_SQL_ENCRYPT
+              value: "true"
+            - name: AZURE_SQL_SERVER
               valueFrom:
                 secretKeyRef:
                   name: cloudmart-kv-secrets
-                  key: DB_PASSWORD
+                  key: AZURE_SQL_SERVER
+            - name: AZURE_SQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cloudmart-kv-secrets
+                  key: AZURE_SQL_PASSWORD
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:

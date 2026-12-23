@@ -108,7 +108,7 @@ resource "azurerm_network_security_group" "pe" {
     access                     = "Allow"
     protocol                   = "Tcp"
     source_port_range          = "*"
-    destination_port_ranges    = ["443", "5432", "1433"]
+    destination_port_ranges    = ["443", "1433"]
     source_address_prefix      = "VirtualNetwork"
     destination_address_prefix = "*"
   }
@@ -171,6 +171,69 @@ resource "azurerm_role_assignment" "kv_admin" {
   scope                = azurerm_key_vault.main.id
   role_definition_name = "Key Vault Secrets Officer"
   principal_id         = data.azurerm_client_config.current.object_id
+}
+
+# 5b. Azure SQL Server & Azure SQL Database (TDE + TLS 1.2 + Auto-Generated Password stored in Key Vault)
+resource "random_password" "sql_admin" {
+  length           = 24
+  special          = true
+  override_special = "!@#%^*()-_=+"
+  min_lower        = 2
+  min_upper        = 2
+  min_numeric      = 2
+  min_special      = 2
+}
+
+resource "azurerm_mssql_server" "main" {
+  name                          = "sql-${local.name_prefix}"
+  resource_group_name           = azurerm_resource_group.main.name
+  location                      = azurerm_resource_group.main.location
+  version                       = "12.0"
+  administrator_login           = var.sql_admin_username
+  administrator_login_password  = random_password.sql_admin.result
+  minimum_tls_version           = "1.2"
+  public_network_access_enabled = true
+  tags                          = local.common_tags
+}
+
+resource "azurerm_mssql_database" "main" {
+  name                 = var.sql_database_name
+  server_id            = azurerm_mssql_server.main.id
+  sku_name             = var.sql_sku_name
+  collation            = "SQL_Latin1_General_CP1_CI_AS"
+  max_size_gb          = 2
+  storage_account_type = "Local"
+  tags                 = local.common_tags
+}
+
+# Allow Azure services (including AKS egress & Azure Cloud Shell) to reach Azure SQL over TLS 1.2 / 1433
+resource "azurerm_mssql_firewall_rule" "allow_azure_services" {
+  name             = "AllowAzureServices"
+  server_id        = azurerm_mssql_server.main.id
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "0.0.0.0"
+}
+
+# Store runtime secrets in Azure Key Vault (no hardcoded credentials in Git or K8s YAML)
+resource "azurerm_key_vault_secret" "sql_server" {
+  name         = "azure-sql-server"
+  value        = azurerm_mssql_server.main.fully_qualified_domain_name
+  key_vault_id = azurerm_key_vault.main.id
+  depends_on   = [azurerm_role_assignment.kv_admin]
+}
+
+resource "azurerm_key_vault_secret" "sql_password" {
+  name         = "azure-sql-password"
+  value        = random_password.sql_admin.result
+  key_vault_id = azurerm_key_vault.main.id
+  depends_on   = [azurerm_role_assignment.kv_admin]
+}
+
+resource "azurerm_key_vault_secret" "appinsights_cs" {
+  name         = "appinsights-connection-string"
+  value        = azurerm_application_insights.main.connection_string
+  key_vault_id = azurerm_key_vault.main.id
+  depends_on   = [azurerm_role_assignment.kv_admin]
 }
 
 # 6. Azure Kubernetes Service (AKS) with Azure RBAC, Key Vault CSI & Container Insights
@@ -287,6 +350,30 @@ resource "azurerm_monitor_metric_alert" "aks_high_memory" {
     aggregation      = "Average"
     operator         = "GreaterThan"
     threshold        = 85
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.ops.id
+  }
+
+  tags = local.common_tags
+}
+
+resource "azurerm_monitor_metric_alert" "sql_high_dtu" {
+  name                = "alert-sql-dtu-high-${local.name_prefix}"
+  resource_group_name = azurerm_resource_group.main.name
+  scopes              = [azurerm_mssql_database.main.id]
+  description         = "Alerts when average Azure SQL Database DTU usage exceeds 80% for 5 minutes."
+  severity            = 2
+  frequency           = "PT1M"
+  window_size         = "PT5M"
+
+  criteria {
+    metric_namespace = "Microsoft.Sql/servers/databases"
+    metric_name      = "dtu_consumption_percent"
+    aggregation      = "Average"
+    operator         = "GreaterThan"
+    threshold        = 80
   }
 
   action {

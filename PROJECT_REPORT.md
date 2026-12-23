@@ -74,7 +74,7 @@ flowchart TD
             PE["Private Endpoints Subnet<br/>(10.20.2.0/24)"]
         end
         KV["Azure Key Vault<br/>(RBAC + CSI Secret Rotation)"]
-        DB[("Managed DB<br/>(PostgreSQL Flexible / Azure SQL)")]
+        DB[("Azure SQL Database<br/>(Basic 5 DTUs / TDE + TLS 1.2)")]
         LA["Log Analytics Workspace<br/>(1 GB/day cap, 30d retention)"]
         AI["Application Insights<br/>+ Azure Monitor Alerts"]
         Cost["Azure Cost Management<br/>($250/mo Budget Alerts)"]
@@ -325,7 +325,7 @@ terraform apply tfplan
 
 ## 8. Phase 7: Security Integration (Key Vault, RBAC, PSA & Trivy)
 
-1. **Secrets in Azure Key Vault:** Store `db-password`, `jwt-secret`, and `appinsights-connection-string` in Key Vault via `az keyvault secret set`. Pods mount secrets using the CSI driver with 2-minute rotation — no secrets in Git or Docker images.
+1. **Secrets in Azure Key Vault:** Store `azure-sql-server`, `azure-sql-password`, `jwt-secret`, and `appinsights-connection-string` in Key Vault (provisioned by Terraform or via `az keyvault secret set`). Pods mount secrets using the CSI driver with 2-minute rotation — no secrets in Git or Docker images.
 2. **RBAC & Managed Identity:**
    - AKS uses Azure AD RBAC (`azure_rbac_enabled = true`).
    - Kubernetes workloads run with a dedicated `ServiceAccount` (`cloudmart-workload-sa`) bound to a minimal `Role` (`k8s/base/rbac.yaml`).
@@ -358,8 +358,8 @@ See [SECURITY.md](SECURITY.md) for the complete defense-in-depth checklist.
 | Tier | Monthly Estimate | Annual Estimate | Configuration Summary |
 | :--- | :--- | :--- | :--- |
 | **Dev / Demo** | ~$103.15 / mo | ~$1,237.80 / yr | 1 × `Standard_D2s_v3`, ACR Basic, SQL Basic, <5 GB logs |
-| **Baseline Production** | **~$215.72 / mo** | **~$2,588.64 / yr** | 2 × `Standard_D2s_v3`, ACR Standard, PG `B1ms`, 10 GB logs |
-| **Scaled Production (HA)** | ~$662.02 / mo | ~$7,944.24 / yr | AKS SLA, 4 × nodes, ACR Premium, HA DB, 20 GB logs |
+| **Baseline Production** | **~$208.30 / mo** | **~$2,499.60 / yr** | 2 × `Standard_D2s_v3`, ACR Standard, Azure SQL Basic (5 DTU), 10 GB logs |
+| **Scaled Production (HA)** | ~$561.74 / mo | ~$6,740.88 / yr | AKS SLA, 4 × nodes, ACR Premium, Azure SQL S0, 20 GB logs |
 
 Full per-service breakdown and instructions to export your official Pricing Calculator PDF/screenshots are in [PRICING_CALCULATOR_REPORT.md](PRICING_CALCULATOR_REPORT.md).
 

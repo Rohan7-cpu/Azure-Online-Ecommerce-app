@@ -16,16 +16,16 @@
 | **AKS Worker Nodes** | $70.08 (1 × `Standard_D2s_v3`) | $140.16 (2 × `Standard_D2s_v3`) | $280.32 (4 × `Standard_D2s_v3`) |
 | **Managed OS Disks (30 GB SSD)** | $4.80 (1 × P4/E4) | $9.60 (2 × E4 Standard SSD) | $19.20 (4 × E4 Standard SSD) |
 | **Azure Container Registry (ACR)** | $5.00 (Basic) | $20.00 (Standard) | $50.00 (Premium) |
-| **Managed Database (PostgreSQL / Azure SQL)** | $4.99 (Azure SQL Basic 5 DTU) | $12.41 (PostgreSQL Flexible B1ms) | $115.00 (GP D2s_v3 + HA) |
+| **Azure SQL Database** | $4.99 (Basic 5 DTU, 2 GB) | $4.99 (Basic 5 DTU, 2 GB) | $14.72 (Standard S0, 10 DTU, 250 GB) |
 | **Standard Load Balancer + Public IP** | $18.25 (1 LB + rules) | $21.90 (1 LB + static IP) | $29.20 (LB + extra rules) |
 | **Azure Key Vault (Standard)** | $0.03 (~10k secret ops) | $0.15 (~50k secret ops) | $0.60 (~200k secret ops) |
 | **Azure Monitor / Log Analytics / App Insights** | $0.00 (< 5 GB free tier) | $11.50 (~5 GB extra ingestion) | $46.00 (~20 GB ingestion) |
 | **Bandwidth / Outbound Egress** | $0.00 (< 100 GB free) | $0.00 (< 100 GB free) | $8.70 (~200 GB outbound) |
 | **Azure DevOps (CI/CD)** | $0.00 (Free tier: 1 parallel job, 5 users) | $0.00 (Free tier: 1,800 min/mo) | $40.00 (1 extra MS-hosted job) |
-| **TOTAL ESTIMATED / MONTH** | **~$103.15 / mo** | **~$215.72 / mo** | **~$662.02 / mo** |
-| **PROJECTED ANNUAL COST** | **~$1,237.80 / yr** | **~$2,588.64 / yr** | **~$7,944.24 / yr** |
+| **TOTAL ESTIMATED / MONTH** | **~$103.15 / mo** | **~$208.30 / mo** | **~$561.74 / mo** |
+| **PROJECTED ANNUAL COST** | **~$1,237.80 / yr** | **~$2,499.60 / yr** | **~$6,740.88 / yr** |
 
-> **Budget Alignment:** Our Terraform IaC (`infra/main.tf`) configures an **Azure Cost Management Monthly Budget of $250/month** around the **Baseline Production (~$215.72/month)** estimate, with automated alerts at **50% Actual ($125)**, **80% Actual ($200)**, and **100% Forecasted ($250)**.
+> **Budget Alignment:** Our Terraform IaC (`infra/main.tf`) configures an **Azure Cost Management Monthly Budget of $250/month** around the **Baseline Production (~$208.30/month)** estimate, with automated alerts at **50% Actual ($125)**, **80% Actual ($200)**, and **100% Forecasted ($250)**.
 
 ---
 
@@ -42,10 +42,10 @@
 - **Includes:** 100 GB storage, webhook triggers, higher pull throughput vs Basic (`$5/mo`, 10 GB).
 - **Optimization:** Automated retention task purges untagged manifests and keeps only the latest 10 release tags.
 
-### 2.3 Database Layer (PostgreSQL Flexible Server / Azure SQL)
-- **Production Baseline:** Azure Database for PostgreSQL Flexible Server — Burstable `B1ms` (1 vCore, 2 GiB RAM, 32 GiB storage) ≈ `$12.41/mo`.
-- **Alternative (Azure SQL Basic):** Basic 5 DTUs, 2 GB included ≈ `$4.99/mo` (ideal for lightweight student demos).
-- **Local Dev/Test:** Dockerized `postgres:16-alpine` (`$0.00`).
+### 2.3 Database Layer (Azure SQL Database)
+- **Production Baseline & Student Dev:** Azure SQL Database — Basic Tier (5 DTUs, 2 GB included storage, TDE encryption, TLS 1.2, 7-day PITR backups) ≈ **`$4.99/mo`**.
+- **Scaled Production Option:** Azure SQL Standard S0 (10 DTUs, 250 GB included) ≈ `$14.72/mo`.
+- **Local Dev/Test:** Dockerized SQL Server 2022 (`mcr.microsoft.com/mssql/server:2022-latest`, T-SQL compatible, `$0.00`).
 
 ### 2.4 Networking (VNet, NSGs, Standard Load Balancer)
 - **Virtual Network & Subnets & NSGs:** Free (`$0.00`).
@@ -79,7 +79,7 @@
 2. Add the following services in **East US**:
    - **Azure Kubernetes Service (AKS):** Free tier, 2 × `D2s v3` Linux nodes, 730 hours, 30 GB SSD.
    - **Container Registry:** Standard tier, 1 registry.
-   - **Azure Database for PostgreSQL (or Azure SQL Database):** `B1ms` Flexible Server (or SQL Basic 5 DTU).
+   - **Azure SQL Database:** Single Database, Basic tier (5 DTU, 2 GB LRS backups).
    - **Load Balancer:** Standard tier, 5 rules + 1 Public IP.
    - **Key Vault:** Standard, 50,000 operations.
    - **Azure Monitor / Log Analytics:** 10 GB/month ingestion (5 GB free + 5 GB billed), 31-day retention.

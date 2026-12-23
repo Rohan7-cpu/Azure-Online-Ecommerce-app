@@ -62,7 +62,7 @@ ecommerce-devops-capstone/
 ├── .github/                     # PR template & CODEOWNERS
 ├── azure-pipelines.yml          # Multi-stage Azure DevOps YAML CI/CD pipeline
 ├── Jenkinsfile                  # Declarative Jenkins CI/CD pipeline
-├── docker-compose.yml           # Local full-stack orchestration (Postgres + Backend + Frontend)
+├── docker-compose.yml           # Local full-stack orchestration (SQL Server 2022 + Backend + Frontend)
 ├── .env.example                 # Environment variable template
 ├── SECURITY.md                  # Defense-in-depth security summary
 ├── PROJECT_REPORT.md            # Complete capstone report covering all 8 phases

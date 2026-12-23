@@ -84,3 +84,18 @@ test('OrderService fails when checking out an empty cart', () => {
     /empty cart/
   );
 });
+
+test('AzureSqlClient falls back gracefully when AZURE_SQL_SERVER is unset', async () => {
+  const { loadConfig } = require('../src/config');
+  const { createAzureSqlClient } = require('../src/db/azureSql');
+
+  const cfg = loadConfig({});
+  assert.equal(cfg.sqlPort, 1433);
+  assert.equal(cfg.sqlEncrypt, true);
+
+  const client = createAzureSqlClient(cfg);
+  assert.equal(client.enabled, false);
+  const status = await client.ping();
+  assert.equal(status.mode, 'in-memory');
+  assert.equal(status.status, 'local-fallback');
+});

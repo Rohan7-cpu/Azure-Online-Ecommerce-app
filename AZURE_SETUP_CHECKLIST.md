@@ -43,10 +43,13 @@ terraform output -raw app_insights_connection_string
 ---
 
 ## 3. Store Secrets in Azure Key Vault
+Terraform automatically stores `azure-sql-server`, `azure-sql-password` (randomly generated), and `appinsights-connection-string` in Azure Key Vault. Add your JWT secret:
 ```powershell
-az keyvault secret set --vault-name kv-cloudmart-prod --name db-password --value "<STRONG_PASSWORD>"
 az keyvault secret set --vault-name kv-cloudmart-prod --name jwt-secret --value "<RANDOM_64_CHAR_SECRET>"
-az keyvault secret set --vault-name kv-cloudmart-prod --name appinsights-connection-string --value "<APP_INSIGHTS_CONN_STRING>"
+```
+Initialize the **Azure SQL Database** schema (`backend/src/db/schema.sql`) using the **Azure Portal Query Editor** or `sqlcmd`:
+```powershell
+sqlcmd -S <AZURE_SQL_SERVER_FQDN> -d sqldb-cloudmart -U cloudadmin -P "<AZURE_SQL_PASSWORD>" -i D:\ecommerce-devops-capstone\backend\src\db\schema.sql
 ```
 Update `k8s/base/secret-provider-class.yaml`:
 - `userAssignedIdentityID` → `terraform output -raw aks_key_vault_identity_client_id`

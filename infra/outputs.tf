@@ -29,7 +29,22 @@ output "log_analytics_workspace_id" {
 }
 
 output "app_insights_connection_string" {
-  description = "Connection string to store in Azure Key Vault as appinsights-connection-string."
+  description = "Connection string stored in Azure Key Vault as appinsights-connection-string."
   value       = azurerm_application_insights.main.connection_string
   sensitive   = true
+}
+
+output "azure_sql_server_fqdn" {
+  description = "Fully qualified domain name of the Azure SQL Server."
+  value       = azurerm_mssql_server.main.fully_qualified_domain_name
+}
+
+output "azure_sql_database_name" {
+  description = "Name of the Azure SQL Database."
+  value       = azurerm_mssql_database.main.name
+}
+
+output "azure_sql_admin_username" {
+  description = "Administrator login name for Azure SQL Server."
+  value       = azurerm_mssql_server.main.administrator_login
 }

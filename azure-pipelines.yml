@@ -66,6 +66,13 @@ stages:
               ArtifactName: 'backend-manifest'
               publishLocation: 'Container'
 
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish Azure SQL Database Schema'
+            inputs:
+              PathtoPublish: 'backend/src/db/schema.sql'
+              ArtifactName: 'azure-sql-schema'
+              publishLocation: 'Container'
+
       - job: FrontendCI
         displayName: 'Frontend React Tests & Production Build'
         pool:

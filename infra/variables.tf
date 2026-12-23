@@ -58,6 +58,24 @@ variable "acr_sku" {
   default     = "Standard"
 }
 
+variable "sql_admin_username" {
+  description = "Administrator login name for Azure SQL Server."
+  type        = string
+  default     = "cloudadmin"
+}
+
+variable "sql_database_name" {
+  description = "Database name inside Azure SQL Server."
+  type        = string
+  default     = "sqldb-cloudmart"
+}
+
+variable "sql_sku_name" {
+  description = "Azure SQL Database SKU (Basic = 5 DTUs ~$4.99/mo, S0 = 10 DTUs)."
+  type        = string
+  default     = "Basic"
+}
+
 variable "monthly_budget_amount" {
   description = "Monthly Azure Cost Management budget cap in USD."
   type        = number

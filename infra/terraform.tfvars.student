@@ -7,5 +7,7 @@ aks_node_vm_size      = "Standard_B2s"  # ~$30/mo vs ~$70/mo for Standard_D2s_v3
 aks_min_nodes         = 1
 aks_max_nodes         = 2
 acr_sku               = "Basic"         # ~$5/mo vs ~$20/mo for Standard
+sql_sku_name          = "Basic"         # ~$4.99/mo (5 DTUs, 2 GB included)
+sql_database_name     = "sqldb-cloudmart"
 monthly_budget_amount = 50              # Alerts at $25 actual, $40 actual, $50 forecasted
 alert_email           = "rohan.panda@mphasis.com"

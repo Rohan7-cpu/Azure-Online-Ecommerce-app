@@ -1,6 +1,6 @@
 /**
- * Seed product catalog for CloudMart E-Commerce Platform.
- * Replace or hydrate from Azure Database for PostgreSQL / Azure SQL in production.
+ * Seed product catalog for CloudMart E-Commerce Platform (used for local fallback mode).
+ * Hydrated from Azure SQL Database (`src/db/schema.sql`) when AZURE_SQL_SERVER is configured.
  */
 const initialProducts = [
   {

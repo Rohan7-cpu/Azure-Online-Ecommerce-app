@@ -57,7 +57,7 @@ pipeline {
             }
             post {
                 success {
-                    archiveArtifacts artifacts: 'frontend/build/**/*,k8s/**/*', fingerprint: true
+                    archiveArtifacts artifacts: 'frontend/build/**/*,backend/src/db/schema.sql,k8s/**/*', fingerprint: true
                 }
             }
         }

@@ -5,5 +5,7 @@ aks_node_vm_size      = "Standard_D2s_v3"
 aks_min_nodes         = 1
 aks_max_nodes         = 4
 acr_sku               = "Standard"
+sql_sku_name          = "Basic"
+sql_database_name     = "sqldb-cloudmart"
 monthly_budget_amount = 250
 alert_email           = "your-email@example.com"

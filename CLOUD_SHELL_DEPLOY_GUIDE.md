@@ -78,15 +78,21 @@ Tailored for **Azure for Students / Free Trial** (lowest cost, zero local instal
 
 ---
 
-## Step 4: Store Secrets in Azure Key Vault
+## Step 4: Initialize Azure SQL Schema & Verify Key Vault Secrets
+Terraform automatically generates a strong SQL password and stores **`azure-sql-server`**, **`azure-sql-password`**, and **`appinsights-connection-string`** inside Azure Key Vault. Add `jwt-secret` and apply the T-SQL schema:
 ```bash
-az keyvault secret set --vault-name "$KV_NAME" --name db-password --value "ChangeMe!StrongPass2026"
+export SQL_SERVER=$(terraform output -raw azure_sql_server_fqdn)
+export SQL_DB=$(terraform output -raw azure_sql_database_name)
+export SQL_USER=$(terraform output -raw azure_sql_admin_username)
+export SQL_PASS=$(az keyvault secret show --vault-name "$KV_NAME" --name azure-sql-password --query value -o tsv)
+
 az keyvault secret set --vault-name "$KV_NAME" --name jwt-secret --value "$(openssl rand -hex 32)"
-az keyvault secret set --vault-name "$KV_NAME" --name appinsights-connection-string --value "$APPINSIGHTS_CS"
-```
-Verify secrets exist:
-```bash
+
+# Verify all 4 secrets exist in Key Vault
 az keyvault secret list --vault-name "$KV_NAME" --query "[].name" -o table
+
+# Run backend/src/db/schema.sql against Azure SQL Database (or paste into Azure Portal -> SQL Database -> Query editor)
+sqlcmd -S "$SQL_SERVER" -d "$SQL_DB" -U "$SQL_USER" -P "$SQL_PASS" -i ~/cloudmart/backend/src/db/schema.sql
 ```
 
 ---

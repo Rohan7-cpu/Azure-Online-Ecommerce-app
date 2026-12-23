@@ -17,7 +17,7 @@
 | **08:00 – 10:00** | 5. Dockerization & Local Compose Demo | `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`, app demo | 2m 00s |
 | **10:00 – 12:00** | 6. Terraform IaC & AKS Deployment | `infra/main.tf`, `k8s/base/` & `overlays/`, `kubectl get pods,svc,ingress,hpa` | 2m 00s |
 | **12:00 – 13:45** | 7. Security Strategy (Key Vault, Trivy, RBAC, PSA) | `SECURITY.md`, `secret-provider-class.yaml`, `rbac.yaml`, `pod-security.yaml` | 1m 45s |
-| **13:45 – 15:15** | 8. Monitoring, Alerts & Cost Management | `monitoring/alerts-dashboard.json`, Azure Pricing Calculator report ($215.72/mo) | 1m 30s |
+| **13:45 – 15:15** | 8. Monitoring, Alerts & Cost Management | `monitoring/alerts-dashboard.json`, Azure Pricing Calculator report ($208.30/mo) | 1m 30s |
 | **15:15 – 16:45** | 9. Key Learnings, Challenges & Conclusion | Summary slide, GitHub repository link, future roadmap, Q&A close | 1m 30s |
 
 > **Pacing Tip:** Speak calmly at ~135–145 words per minute and pause 3–5 seconds when switching tabs (VS Code → Azure Portal → Terminal → Browser). That naturally brings the recording into the **16:00–17:30** window.
@@ -79,7 +79,7 @@
 >
 > *In `frontend/Dockerfile`, stage one builds the React production bundle using `react-scripts build`. Stage two copies only the compiled static files into `nginxinc/nginx-unprivileged:1.27-alpine`, listening on port `8080` as non-root UID `101`. Our custom `nginx.conf` handles SPA fallback routing, adds security headers like `X-Frame-Options` and `X-Content-Type-Options`, exposes `/healthz`, and reverse-proxies `/api/` to the backend.*
 >
-> *For local developer onboarding, `docker-compose.yml` wires together PostgreSQL 16, the backend API, and the frontend storefront on a dedicated bridge network with healthcheck-ordered startup dependencies (`condition: service_healthy`). Developers simply copy `.env.example` to `.env` and run `docker compose up --build`."*
+> *For local developer onboarding, `docker-compose.yml` wires together SQL Server 2022 (T-SQL compatible with Azure SQL Database), the backend API, and the frontend storefront on a dedicated bridge network with healthcheck-ordered startup dependencies (`condition: service_healthy`). Developers simply copy `.env.example` to `.env` and run `docker compose up --build`."*
 
 ---
 
@@ -114,7 +114,7 @@
 >
 > *In `monitoring/alerts-dashboard.json`, we define six key observability panels and alert rules: AKS node CPU above 80%, node memory above 85%, HTTP 5xx spikes, P95 latency over 1,000 ms, custom order counts, and pod restart loop detection.*
 >
-> *Turning to `PRICING_CALCULATOR_REPORT.md`, our **Baseline Production** estimate in East US totals approximately **$215.72 per month**—driven mainly by two `Standard_D2s_v3` AKS nodes ($140.16), managed disks ($9.60), ACR Standard ($20.00), PostgreSQL `B1ms` ($12.41), Standard Load Balancer ($21.90), Key Vault ($0.15), and Log Analytics beyond the 5 GB free tier ($11.50). We also compare a minimal Dev/Demo tier (~$103/mo) and a Scaled HA tier (~$662/mo).*
+> *Turning to `PRICING_CALCULATOR_REPORT.md`, our **Baseline Production** estimate in East US totals approximately **$208.30 per month**—driven mainly by two `Standard_D2s_v3` AKS nodes ($140.16), managed disks ($9.60), ACR Standard ($20.00), Azure SQL Database Basic ($4.99), Standard Load Balancer ($21.90), Key Vault ($0.15), and Log Analytics beyond the 5 GB free tier ($11.50). We also compare a minimal Dev/Demo tier (~$103/mo) and a Scaled HA tier (~$562/mo).*
 >
 > *To prevent bill shock, Terraform configures a **$250 monthly budget** with email alerts at 50% actual, 80% actual, and 100% forecasted spend, plus a 1 GB daily ingestion cap on Log Analytics. Further optimizations like 1-year Reserved Instances, Spot node pools, and off-hours staging shutdowns can reduce costs by 30 to 65 percent."*
 
