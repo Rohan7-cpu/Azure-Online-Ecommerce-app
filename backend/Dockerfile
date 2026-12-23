@@ -9,8 +9,16 @@ FROM node:20-alpine AS runtime
 ENV NODE_ENV=production \
     PORT=5000
 
-# Patch Alpine OS CVEs; reuse the built-in non-root `node` user (UID/GID 1000)
-RUN apk upgrade --no-cache
+# Patch Alpine OS CVEs and strip unused global package managers (eliminates bundled npm CVEs such as cross-spawn & tar)
+RUN apk upgrade --no-cache && \
+    rm -rf /usr/local/lib/node_modules/npm \
+           /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm \
+           /usr/local/bin/npx \
+           /usr/local/bin/corepack \
+           /usr/local/bin/yarn \
+           /usr/local/bin/yarnpkg \
+           /opt/yarn*
 WORKDIR /app
 
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules
