@@ -199,7 +199,13 @@ stages:
                     scriptType: bash
                     scriptLocation: inlineScript
                     inlineScript: |
+                      set -euo pipefail
+                      if ! command -v kubelogin >/dev/null 2>&1; then
+                        sudo az aks install-cli --only-show-errors
+                      fi
+                      export PATH="/usr/local/bin:$PATH"
                       az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --overwrite-existing
+                      kubelogin convert-kubeconfig -l azurecli
                       if ! command -v kustomize >/dev/null 2>&1; then
                         curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
                         sudo mv kustomize /usr/local/bin/
@@ -242,7 +248,13 @@ stages:
                     scriptType: bash
                     scriptLocation: inlineScript
                     inlineScript: |
+                      set -euo pipefail
+                      if ! command -v kubelogin >/dev/null 2>&1; then
+                        sudo az aks install-cli --only-show-errors
+                      fi
+                      export PATH="/usr/local/bin:$PATH"
                       az aks get-credentials --resource-group $(aksResourceGroup) --name $(aksClusterName) --overwrite-existing
+                      kubelogin convert-kubeconfig -l azurecli
                       if ! command -v kustomize >/dev/null 2>&1; then
                         curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
                         sudo mv kustomize /usr/local/bin/
