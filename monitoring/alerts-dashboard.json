@@ -17,6 +17,13 @@
       "alertThreshold": "> 85% for 5 minutes (Severity 2)"
     },
     {
+      "title": "Azure SQL Database DTU Consumption (%)",
+      "metricNamespace": "Microsoft.Sql/servers/databases",
+      "metricName": "dtu_consumption_percent",
+      "aggregation": "Average",
+      "alertThreshold": "> 80% for 5 minutes (Severity 2)"
+    },
+    {
       "title": "Application Insights HTTP 5xx Server Errors",
       "query": "requests | where success == false and toint(resultCode) >= 500 | summarize FailedCount = count() by bin(timestamp, 5m)",
       "alertThreshold": "> 5 failures in 5 minutes (Severity 1)"
