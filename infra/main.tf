@@ -246,6 +246,7 @@ resource "azurerm_kubernetes_cluster" "main" {
 
   azure_active_directory_role_based_access_control {
     azure_rbac_enabled = true
+    tenant_id          = data.azurerm_client_config.current.tenant_id
   }
 
   default_node_pool {
@@ -281,6 +282,13 @@ resource "azurerm_kubernetes_cluster" "main" {
   }
 
   tags = local.common_tags
+}
+
+# Grant current user full RBAC admin access on AKS for kubectl/helm
+resource "azurerm_role_assignment" "aks_rbac_admin" {
+  scope                = azurerm_kubernetes_cluster.main.id
+  role_definition_name = "Azure Kubernetes Service RBAC Cluster Admin"
+  principal_id         = data.azurerm_client_config.current.object_id
 }
 
 # Grant AKS kubelet identity AcrPull permissions on ACR
