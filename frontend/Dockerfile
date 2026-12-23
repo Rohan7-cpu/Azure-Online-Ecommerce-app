@@ -10,6 +10,8 @@ RUN npm run build
 
 # ---- Stage 2: Unprivileged NGINX Static Server ----
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+USER root
+RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/build /usr/share/nginx/html
 
